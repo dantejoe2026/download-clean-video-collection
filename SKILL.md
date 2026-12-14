@@ -13,7 +13,7 @@ The default workflow keeps separate high-quality cleaned MP4 files, removes the 
 
 Install this repository as a Codex skill by placing the repository directory at
 `~/.codex/skills/download-clean-video-collection`. Install Python dependencies
-and fetch the tested TorchScript model before the first cleanup:
+and fetch the Big-Lama TorchScript model before the first cleanup:
 
 ```bash
 python -m pip install -r requirements.txt
