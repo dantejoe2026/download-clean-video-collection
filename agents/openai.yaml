@@ -1,0 +1,4 @@
+interface:
+  display_name: "视频去水印下载合集"
+  short_description: "Select recent popular short videos, remove marks, and build timestamped daily collections"
+  default_prompt: "Use $download-clean-video-collection to select up to 20 authorized videos uploaded within the previous 24 hours, limited to 3 minutes each and ranked by views, then remove fixed platform overlays, verify the cleaned files, delete the watermarked downloads, and build a timestamped uncompressed collection. For recurring jobs, run daily at 09:00 Asia/Shanghai and report any shortfall without widening the 24-hour window."
