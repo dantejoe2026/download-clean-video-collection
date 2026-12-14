@@ -5,7 +5,7 @@ description: Download and process authorized short-video collections when the us
 
 # Download Clean Video Collection
 
-Use this skill when the requested deliverable is a folder of individual authorized videos with fixed platform overlays removed. Confirm that the user owns the videos or has permission to modify and redistribute them. It also covers recurring short-video discovery jobs that select recent, popular videos by views, upload time, and duration.
+Use this skill when the requested deliverable is a folder of individual videos with fixed platform overlays removed. It also covers recurring short-video discovery jobs that select recent, popular videos by views, upload time, and duration. Use the workflow for content the user owns or is authorized to modify.
 
 The default workflow keeps separate high-quality cleaned MP4 files, removes the watermarked downloads after successful technical and visual verification, and never packages the result as a ZIP, RAR, or 7z archive.
 
