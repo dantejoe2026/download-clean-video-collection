@@ -1,7 +1,9 @@
 # Download Clean Video Collection
 
-A Codex skill for building timestamped collections of recent popular short
-videos and curating them for someone launching a new creator account. It
+A Codex skill for building timestamped multi-platform collections of recent
+popular short videos from Bilibili, Douyin, and Xiaohongshu and curating them
+for someone launching a new creator account. The daily defaults are 20
+Bilibili, 10 Douyin, and 10 Xiaohongshu videos per platform. It
 filters ads, official promotions, sponsorships, and unsuitable high-barrier
 content, scores beginner-account viral fit, cleans fixed platform overlays,
 verifies each output, and deletes the watermarked downloads after successful
@@ -14,9 +16,10 @@ third-party content without authorization.
 
 ## Included
 
-- `SKILL.md` with the daily 09:00 workflow, three-minute duration cap,
-  24-hour priority window, limited 72-hour fallback, ad hard filter, and
-  beginner-account suitability rubric.
+- `SKILL.md` with the daily 09:00 workflow, per-platform quotas, three-minute
+  duration cap, 24-hour priority window, limited 72-hour fallback, platform
+  ranking verification rules, ad hard filter, and beginner-account suitability
+  rubric.
 - `scripts/clean_video_set.py` for Big-Lama cleanup, high-quality H.264
   encoding, full-file validation, CSV manifests, and gated source deletion.
 - `scripts/download_model.py` for retrieving the compatible public TorchScript
@@ -74,7 +77,7 @@ FFmpeg and FFprobe must be available on `PATH`, or passed explicitly with
 
 ```powershell
 $downloads = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders').'{374DE290-123F-4565-9164-39C4925E467B}'
-$collection = Join-Path $downloads 'codex\2026-12-15_09-00_24小时热门-3分钟内Top20\B站'
+$collection = Join-Path $downloads 'codex\2026-12-15_09-00_24小时热门-3分钟内_B20-D10-X10\B站'
 python scripts\clean_video_set.py work\job\watermarked $collection --layout-json work\job\layouts.json --metadata-json work\job\ranking.json --infer-interval 8 --crf 18
 ```
 

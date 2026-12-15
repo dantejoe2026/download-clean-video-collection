@@ -1,6 +1,6 @@
 ---
 name: download-clean-video-collection
-description: Download, clean, and curate authorized short-video collections for launching a new account. Select recent popular videos by upload time and duration, exclude ads, official promotions, sponsorships, and unsuitable high-barrier content, assess beginner viral potential, remove fixed platform overlays, delete watermarked downloads after verification, and organize uncompressed results in timestamped folders. Also supports a daily 09:00 workflow.
+description: Download, clean, and curate authorized Bilibili, Douyin, and Xiaohongshu short-video collections for launching a new account. Select recent popular videos by upload time and duration, exclude ads, official promotions, sponsorships, and unsuitable high-barrier content, assess beginner viral potential, remove fixed platform overlays, delete watermarked downloads after verification, and organize uncompressed results in timestamped folders. Also supports a daily 09:00 workflow with platform quotas of 20 Bilibili, 10 Douyin, and 10 Xiaohongshu videos.
 ---
 
 # Download Clean Video Collection
@@ -28,19 +28,19 @@ different compatible model.
 
 ## Required outcome
 
-- Determine the target platform from the user's request. The common cases are Bilibili and Douyin. Process each requested platform separately.
+- Use these default daily quotas unless the user explicitly overrides them for the current run: Bilibili (`B站`) 20 videos, Douyin (`抖音`) 10 videos, and Xiaohongshu (`小红书`) 10 videos. Process each requested platform separately and retain any per-platform quota the user specifies.
 - Prefer videos uploaded during the previous 24 hours for the daily run. If fewer than the requested count of eligible videos are available, extend the pool only as far as 72 hours before the run time to fill the remaining places, and label each row with the window actually used. Outside a daily run, use the window explicitly requested by the user.
 - Require every selected video to be no longer than 3 minutes, interpreted as a maximum duration of 180 seconds.
 - Rank eligible videos by view count or the platform's heat metric for the selection window. Use platform data that can substantiate the requested ranking. A generic keyword search, a partial recommendation feed, or an unverified filter result is not a global popularity ranking.
 - Apply the ad and promotional hard filter before counting the final selections. Ads and promotional items do not consume a requested place. Continue down the verified heat ranking and take the next non-promotional candidates until the requested count is reached or the eligible pool is exhausted.
 - Inspect non-promotional candidates for beginner-account viral fit. Deliver only items classified as core recommendation or conditional reference, and record why every other item in the screened candidate set was excluded.
 - Resolve the user's Windows Downloads known folder from `HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders`, value `{374DE290-123F-4565-9164-39C4925E467B}`. Do not assume `~\Downloads` exists because Windows may redirect Downloads to another drive. Create `<Downloads>\codex\` as the delivery root. On the current machine this is `D:\Downloads\codex\`.
-- Create one collection folder directly under `<Downloads>\codex\`, named from the run time in the `Asia/Shanghai` timezone, using `YYYY-MM-DD_HH-mm_24小时热门-3分钟内Top20`. For example, `D:\Downloads\codex\2026-12-15_09-00_24小时热门-3分钟内Top20`. Each day's finished download goes in its own timestamped folder inside `codex`.
-- Put platform results in separate subfolders when more than one platform is requested, such as `B站/` and `抖音/`. Never merge the two rankings or overwrite a previous timestamped collection.
+- Create one collection folder directly under `<Downloads>\codex\`, named from the run time in the `Asia/Shanghai` timezone, using `YYYY-MM-DD_HH-mm_24小时热门-3分钟内_B20-D10-X10`. For example, `D:\Downloads\codex\2026-12-15_09-00_24小时热门-3分钟内_B20-D10-X10`. Each run's finished download goes in its own timestamped folder inside `codex`.
+- Put platform results in separate subfolders, such as `B站/`, `抖音/`, and `小红书/`. Never merge platform rankings or overwrite a previous timestamped collection. Create a platform folder even when that platform yields zero trustworthy results, and put its manifest and failure note there.
 - Download into a scoped staging directory such as `work/<job>/watermarked`.
 - Keep temporary and watermarked downloads in the workspace staging directory. Produce the individual cleaned MP4 files, CSV manifests, and failure notes in the timestamped collection directory under `<Downloads>\codex\`. Do not deliver new collections to the project's `outputs/` directory.
 - Include a CSV manifest with recommendation rank, source heat rank, platform video ID, source URL, creator, upload time, view or heat value, source filename, cleaned filename, duration, resolution, removal boxes, verification status, ad classification and evidence, recommendation tier, target niche, suitability scores, reasons, replication requirements, and risks or limits.
-- Record the time window actually used for every row, such as `24小时` or `72小时内扩展补足`.
+- Record the time window actually used for every row, such as `24小时` or `72小时内扩展补足`. Also record the platform, its requested quota, the substantiated heat metric, and the snapshot time used for ranking.
 - Keep the cleaned files as separate source-quality deliverables. Do not create an archive unless the user later asks for one.
 - After every output passes verification, delete only the exact watermarked source files that were processed.
 - Keep excluded non-deliverable videos and the original manifest in a workspace review folder. Do not delete them merely because they fail editorial screening.
@@ -51,7 +51,7 @@ Watermark removal changes pixels and therefore requires video re-encoding. Treat
 
 For a recurring job, run once every day at 09:00 in the `Asia/Shanghai` timezone. At each run:
 
-1. Read platform discovery data for videos uploaded during the previous 24 hours. If the eligible set is short, extend only the deficit to at most 72 hours before the run time and label those rows.
+1. Read platform discovery data for videos uploaded during the previous 24 hours. Use quotas of Bilibili 20, Douyin 10, and Xiaohongshu 10 unless the user overrides them. If a platform's eligible set is short, extend only that platform's deficit to at most 72 hours before the run time and label those rows.
 2. Exclude videos longer than 180 seconds and duplicate video IDs.
 3. Sort the eligible pool by view count or substantiated platform heat.
 4. Apply the ad and promotional hard filter. Excluded ads do not count toward the requested number. Continue down the heat ranking to backfill with non-promotional candidates within the allowed window.
@@ -61,7 +61,15 @@ For a recurring job, run once every day at 09:00 in the `Asia/Shanghai` timezone
 8. If fewer than the requested number of genuinely suitable videos remain, deliver the verified actual count and report the shortfall. Never pad the collection with ads, confirmed promotions, or high-barrier content presented as beginner-friendly.
 9. Report the collection path, ad/promotional removal count, core and conditional recommendation counts, time windows used, any unavailable videos, and any remaining visual artifacts.
 
-If login expiry, CAPTCHA, an unavailable API, or an unverifiable ranking prevents a platform from producing a trustworthy Top 20, stop that platform and report the reason and actual count. Continue the other platform and the rest of the workflow.
+If login expiry, CAPTCHA, an unavailable API, or an unverifiable ranking prevents a platform from producing a trustworthy ranking, stop that platform and report the reason and actual count. Continue every unaffected platform and the rest of the workflow. Never fill a platform quota with recommendations, keyword-search hits, topic pages, or another platform's videos when those items cannot be verified as video-level candidates within the requested upload window and ordered by a defensible heat metric.
+
+## Platform discovery checks
+
+- Bilibili: use video-level search, ranking, or feed responses that expose a stable video ID, upload timestamp, duration, and view count or another explicit platform heat metric. Record the endpoint or page snapshot and sorting key.
+- Douyin: use video-level list or ranked-card responses with `aweme_id`, upload time, duration, and play, like, comment, share, or another explicit platform heat field. A hot-topic list without per-video upload time, duration, and performance data is not a video ranking. A recommendation feed is not a global Top 10 unless the platform explicitly presents it as one. If the app or browser session is required and cannot be restored safely, stop and write the exact failure point and HTTP or session error to `抖音/抓取失败说明.txt`.
+- Xiaohongshu: use video-note cards from a substantiated video ranking, creator center, or complete platform list response containing a stable note ID, publish time, video duration, and explicit heat data. Keyword search, home recommendations, and topic aggregates do not establish a global video Top 10. Use only the platform's actual views if available; otherwise state the explicit heat metric returned, such as likes or interactions, and do not invent a view count or present that metric as platform-wide views. If only an unranked or per-keyword partial sample is accessible, deliver zero entries as a verified Top 10 and write the limitation and actual blocker to `小红书/抓取失败说明.txt`.
+
+Platform metadata snapshots and ranking evidence belong in the workspace audit directory. Credentials and session cookies must never be written into manifests, reports, logs, or the repository.
 
 ## Ad and promotional hard filter
 
@@ -147,7 +155,7 @@ Pass an explicit complete FFmpeg build when `ffmpeg` and `ffprobe` are not on `P
 
 ```powershell
 $downloads = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders').'{374DE290-123F-4565-9164-39C4925E467B}'
-$collection = Join-Path $downloads 'codex\2026-12-15_09-00_24小时热门-3分钟内Top20\B站'
+$collection = Join-Path $downloads 'codex\2026-12-15_09-00_24小时热门-3分钟内_B20-D10-X10\B站'
 python scripts/clean_video_set.py `
   work/job/watermarked `
   $collection `
@@ -176,4 +184,4 @@ When a daily collection fails partway through, preserve staging files and any co
 
 ## Final response
 
-Link the timestamped cleaned collection folder, curated manifest, full screening CSV, and screening report. State the actual delivered count for every platform, including a platform that produced zero trustworthy results. Report how many candidates were removed as ads or promotional content, how many were excluded as unsuitable, and how many core and conditional recommendations remain. Summarize the best two or three options, their transferable structure, realistic replication requirements, and limits. State whether the 24-hour window was sufficient or the fallback window was used. Confirm that watermarked source downloads were removed only after technical verification, that no archive was created, and disclose any remaining embedded marks or localized inpainting artifacts. When third-party videos are delivered as references, remind the user to obtain authorization before republishing or removing attribution.
+Link the timestamped cleaned collection folder and each platform's curated manifest, full screening CSV, and screening report. State the requested quota and actual delivered count for Bilibili, Douyin, and Xiaohongshu separately, including any platform that produced zero trustworthy results and its exact blocker. Report how many candidates were removed as ads or promotional content, how many were excluded as unsuitable, and how many core and conditional recommendations remain. Summarize the best two or three options, their transferable structure, realistic replication requirements, and limits. State whether the 24-hour window was sufficient or the fallback window was used. Confirm that watermarked source downloads were removed only after technical verification, that no archive was created, and disclose any remaining embedded marks or localized inpainting artifacts. When third-party videos are delivered as references, remind the user to obtain authorization before republishing or removing attribution.
