@@ -1,14 +1,17 @@
 # Download Clean Video Collection
 
-A Codex skill for building timestamped multi-platform collections of recent
-popular short videos from Bilibili, Douyin, and Xiaohongshu and curating them
-for someone launching a new creator account. The daily defaults are 20
-Bilibili, 10 Douyin, and 10 Xiaohongshu videos per platform. It
-filters ads, official promotions, sponsorships, and unsuitable high-barrier
-content, scores beginner-account viral fit, cleans fixed platform overlays,
-verifies each output, and deletes the watermarked downloads after successful
-processing. Finished daily collections are delivered under the Windows
-Downloads folder in a `codex` subfolder, with one timestamped folder per day.
+A Codex skill for building daily multi-platform collections of recent popular
+content from Bilibili, Douyin, and Xiaohongshu and curating it for someone
+launching a new creator account. The daily target maxima are 20 Bilibili
+videos, 10 Douyin videos, and 10 Xiaohongshu items. Xiaohongshu items may be
+videos, image posts, or text posts; only its videos are limited to three
+minutes. The skill filters ads, official promotions, sponsorships, brand
+placements, and unsuitable high-barrier content, scores beginner-account
+viral fit, removes fixed platform overlays and adjacent creator signatures,
+verifies each output, and deletes only the watermarked sources that passed
+verification. Finished collections live under the Windows Downloads folder
+in `codex`, with one `YYYY-MM-DD` folder per day and fixed `B站`, `抖音`, and
+`小红书` subfolders.
 
 Use this workflow only for videos you own or have permission to modify and
 redistribute. Do not use it to remove ownership or attribution information from
@@ -16,10 +19,11 @@ third-party content without authorization.
 
 ## Included
 
-- `SKILL.md` with the daily 09:00 workflow, per-platform quotas, three-minute
-  duration cap, 24-hour priority window, limited 72-hour fallback, platform
-  ranking verification rules, ad hard filter, and beginner-account suitability
-  rubric.
+- `SKILL.md` with the daily 09:00 Asia/Shanghai workflow, per-platform target
+  maxima, the three-minute video cap, no duration cap for Xiaohongshu image
+  and text posts, the 24-hour priority window, limited 72-hour fallback,
+  platform-ranking verification rules, personalized-feed sample disclosure,
+  ad hard filter, and beginner-account suitability rubric.
 - `scripts/clean_video_set.py` for Big-Lama cleanup, high-quality H.264
   encoding, full-file validation, CSV manifests, and gated source deletion.
 - `scripts/download_model.py` for retrieving the compatible public TorchScript
@@ -51,13 +55,20 @@ audience breadth or niche viability. They receive one of three tiers.
   copyrighted IP productions, professional animation or effects, and other
   high-barrier formats. These files move to the workspace review area.
 
-The final manifest contains only delivered MP4 files. A separate screening CSV
-records every evaluated candidate with promotional classification, evidence,
-target niche, five scores, overall suitability, reason, replication
-requirements, risks, and isolation location. If fewer than the requested count
-are genuinely suitable, the skill delivers the verified actual count and does
-not pad the folder with ads or high-barrier content presented as beginner
-templates.
+The final manifest contains only delivered MP4 files or verified Xiaohongshu
+post packages. A separate screening CSV records every evaluated candidate with
+content type, promotional classification, evidence, target niche, five scores,
+overall suitability, reason, replication requirements, risks, and isolation
+location. If fewer than the target are genuinely suitable, the skill delivers
+the verified actual count and does not pad the folder with ads or high-barrier
+content presented as beginner templates.
+
+Xiaohongshu image and text packages keep original-order images, `正文.md`, and
+`元数据.json`. Original images are copied byte-for-byte. A logged-in
+personalized Explore feed can supply a bounded sample when no global ranking
+is available, provided the report names it as a personalized sample, states
+the snapshot and method for verifying publish time and interactions, and ranks
+only within that sample.
 
 ## Install
 
@@ -77,7 +88,7 @@ FFmpeg and FFprobe must be available on `PATH`, or passed explicitly with
 
 ```powershell
 $downloads = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders').'{374DE290-123F-4565-9164-39C4925E467B}'
-$collection = Join-Path $downloads 'codex\2026-12-15_09-00_24小时热门-3分钟内_B20-D10-X10\B站'
+$collection = Join-Path $downloads 'codex\2026-12-15\B站'
 python scripts\clean_video_set.py work\job\watermarked $collection --layout-json work\job\layouts.json --metadata-json work\job\ranking.json --infer-interval 8 --crf 18
 ```
 
@@ -91,12 +102,16 @@ inspection. The script then deletes each exact watermarked source only after
 all cleaned outputs pass duration, stream, resolution, codec, and full-decode
 validation.
 
+For each new run, build cleaned videos or post packages in workspace staging,
+validate the complete platform output, then replace only that platform's
+subfolder in the current date folder. Never replace another date's folder.
+
 The cleanup workflow changes pixels, so fixed-overlay removal requires
 re-encoding. "No compression" in this project means no ZIP, RAR, or 7z
 packaging. Cleaned videos stay as individual files at source resolution, with
 unchanged audio when the source contains audio.
 
-Excluded videos and the original manifest stay in the workspace
+Excluded items and the original manifest stay in the workspace
 `curation_review` area. Editorial exclusion does not delete the cleaned file,
 and delivered files keep the same SHA-256 hash they had before curation.
 
