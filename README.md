@@ -2,7 +2,9 @@
 
 A Codex skill for building timestamped collections of recent popular short
 videos, cleaning fixed platform overlays, verifying each output, and deleting
-the watermarked downloads after successful processing.
+the watermarked downloads after successful processing. Finished daily
+collections are delivered under the Windows Downloads folder in a `codex`
+subfolder, with one timestamped folder per day.
 
 Use this workflow only for videos you own or have permission to modify and
 redistribute. Do not use it to remove ownership or attribution information from
@@ -33,8 +35,15 @@ FFmpeg and FFprobe must be available on `PATH`, or passed explicitly with
 ## Process a collection
 
 ```powershell
-python scripts\clean_video_set.py work\job\watermarked outputs\job-clean --layout-json work\job\layouts.json --metadata-json work\job\ranking.json --infer-interval 8 --crf 18
+$downloads = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders').'{374DE290-123F-4565-9164-39C4925E467B}'
+$collection = Join-Path $downloads 'codex\2026-12-15_09-00_24小时热门-3分钟内Top20\B站'
+python scripts\clean_video_set.py work\job\watermarked $collection --layout-json work\job\layouts.json --metadata-json work\job\ranking.json --infer-interval 8 --crf 18
 ```
+
+Resolve Downloads from the Windows known-folder registry value because Windows
+may redirect it to another drive. On the current machine it resolves to
+`D:\Downloads`. Keep watermarked staging files in the workspace `work`
+directory and deliver only verified results under `<Downloads>\codex\`.
 
 Add `--delete-originals` only after a representative sample passes visual
 inspection. The script then deletes each exact watermarked source only after

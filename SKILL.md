@@ -30,10 +30,11 @@ different compatible model.
 - Use only videos uploaded in the previous 24 hours. If fewer than the requested count are available, return the actual verified count and record the shortfall.
 - Require every selected video to be no longer than 3 minutes, interpreted as a maximum duration of 180 seconds.
 - Rank eligible videos by view count or the platform's heat metric for the selection window, then take the top 20 unique videos. Use platform data that can substantiate the requested ranking. A generic keyword search, a partial recommendation feed, or an unverified filter result is not a global popularity ranking.
-- Create one collection folder named from the run time in the `Asia/Shanghai` timezone, using `YYYY-MM-DD_HH-mm_24小时热门-3分钟内Top20`. For example, `2026-12-13_09-00_24小时热门-3分钟内Top20`.
+- Resolve the user's Windows Downloads known folder from `HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders`, value `{374DE290-123F-4565-9164-39C4925E467B}`. Do not assume `~\Downloads` exists because Windows may redirect Downloads to another drive. Create `<Downloads>\codex\` as the delivery root. On the current machine this is `D:\Downloads\codex\`.
+- Create one collection folder directly under `<Downloads>\codex\`, named from the run time in the `Asia/Shanghai` timezone, using `YYYY-MM-DD_HH-mm_24小时热门-3分钟内Top20`. For example, `D:\Downloads\codex\2026-12-15_09-00_24小时热门-3分钟内Top20`. Each day's finished download goes in its own timestamped folder inside `codex`.
 - Put platform results in separate subfolders when more than one platform is requested, such as `B站/` and `抖音/`. Never merge the two rankings or overwrite a previous timestamped collection.
 - Download into a scoped staging directory such as `work/<job>/watermarked`.
-- Produce individual cleaned MP4 files in that timestamped collection directory under `outputs/`.
+- Keep temporary and watermarked downloads in the workspace staging directory. Produce the individual cleaned MP4 files, CSV manifests, and failure notes in the timestamped collection directory under `<Downloads>\codex\`. Do not deliver new collections to the project's `outputs/` directory.
 - Include a CSV manifest with rank, platform video ID, source URL, creator, upload time, view or heat value, source filename, cleaned filename, duration, resolution, removal boxes, and verification status.
 - Record the time window as `24小时` for every row.
 - Keep the cleaned files as separate source-quality deliverables. Do not create an archive unless the user later asks for one.
@@ -50,14 +51,14 @@ For a recurring job, run once every day at 09:00 in the `Asia/Shanghai` timezone
 3. Sort by view count or heat for the period and keep the top 20.
 4. If the 24-hour pool contains fewer than 20 eligible videos, keep the verified records and report the shortfall. Do not widen the time window.
 5. Download to staging, inspect the overlay layout, clean and verify every output, then delete the exact watermarked downloads.
-6. Put the cleaned videos and CSV manifest into a new timestamped collection folder. Never overwrite an earlier daily collection.
+6. Put the cleaned videos, CSV manifests, and failure notes into a new timestamped collection folder directly under `<Downloads>\codex\`. Never overwrite an earlier daily collection.
 7. Report the collection path, selected video count, any unavailable videos, and any remaining visual artifacts.
 
 If login expiry, CAPTCHA, an unavailable API, or an unverifiable ranking prevents a platform from producing a trustworthy Top 20, stop that platform and report the reason and actual count. Continue the other platform and the rest of the workflow.
 
 ## Workflow
 
-1. Scope the platform, ranking window, duration limit, and collection timestamp. Keep downloaded originals in staging until processing succeeds.
+1. Scope the platform, ranking window, duration limit, and collection timestamp. Resolve the Windows Downloads known folder and create `<Downloads>\codex\` as the delivery root. Keep downloaded originals in the workspace staging directory until processing succeeds.
 2. Inspect frames from early, middle, and late parts of each video. Watermarks may fade in or out, and creator signatures may be left of the platform mark.
 3. Define a removal box that covers both the platform mark and its adjacent creator signature. Add 1-3% padding around the visible text.
 4. If marks are disjoint, pass one box per region. If their position is stable across the set, use the same normalized boxes for every file.
@@ -99,16 +100,18 @@ Inspect a representative sample before processing the full set. Do not use FFmpe
 
 Pass an explicit complete FFmpeg build when `ffmpeg` and `ffprobe` are not on `PATH`:
 
-```bash
-python scripts/clean_video_set.py \
-  work/job/watermarked \
-  outputs/job-clean \
-  --layout-json work/job/layouts.json \
-  --metadata-json work/job/ranking.json \
-  --ffmpeg /path/to/ffmpeg \
-  --ffprobe /path/to/ffprobe \
-  --infer-interval 8 \
-  --workers 4 \
+```powershell
+$downloads = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders').'{374DE290-123F-4565-9164-39C4925E467B}'
+$collection = Join-Path $downloads 'codex\2026-12-15_09-00_24小时热门-3分钟内Top20\B站'
+python scripts/clean_video_set.py `
+  work/job/watermarked `
+  $collection `
+  --layout-json work/job/layouts.json `
+  --metadata-json work/job/ranking.json `
+  --ffmpeg C:\path\to\ffmpeg.exe `
+  --ffprobe C:\path\to\ffprobe.exe `
+  --infer-interval 8 `
+  --workers 4 `
   --crf 18
 ```
 
